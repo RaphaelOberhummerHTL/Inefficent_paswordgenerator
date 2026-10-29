@@ -1,4 +1,7 @@
 import ollama
+import random
+import time
+import os
 
 # --- GLOBAL CONFIGURATION VARIABLES ---
 
@@ -9,7 +12,7 @@ import ollama
 # If you change this model identifier (e.g., to a different generation or a model from another company),
 # please manually verify that your chosen model supports the languages listed in the `LANGUAGES` list.
 # Unsupported languages may result in incoherent translations or hallucinations.
-MODEL = 'gemma4:12b' 
+MODEL = 'gemma3:4b' 
 
 # LANGUAGES (list[str]): A curated collection of global target languages categorized by region.
 # Used by the translation engine to introduce semantic variations and structural linguistic changes.
@@ -21,56 +24,64 @@ MODEL = 'gemma4:12b'
 # your custom model struggles to process accurately.
 LANGUAGES: list[str] = [
     # --- CENTRAL & WESTERN EUROPE ---
-    "German", "English", "French", "Dutch", "Romansh",
-    # Comment: Romansh is a minority language that yields wonderful translation glitches.
-
+    "German", "English", "French", "Dutch",
     # --- NORTHERN EUROPE & SCANDINAVIA ---
-    "Swedish", "Norwegian", "Finnish", "Icelandic",
-    # Comment: Finnish is non-Indo-European; Icelandic is extremely close to Old Norse.
-
+    "Swedish",
+    "Norwegian",
+    "Finnish",
+    "Icelandic",
     # --- EASTERN EUROPE & BALTICS ---
-    "Russian", "Polish", "Czech", "Romanian", "Hungarian", "Lithuanian", "Estonian",
-    # Comment: Hungarian and Estonian break sentence structures due to their Finno-Ugric grammar.
-
+    "Russian",
+    "Polish",
+    "Czech",
+    "Romanian",
+    "Hungarian",
+    "Lithuanian",
+    "Estonian",
     # --- SOUTHERN EUROPE ---
-    "Italian", "Spanish", "Portuguese", "Greek", "Catalan", "Basque",
-    # Comment: Basque is a language isolate – perfect for creating maximum chaos!
-
+    "Italian",
+    "Spanish",
+    "Portuguese",
+    "Greek",
+    "Catalan",
     # --- CELTIC REGION ---
-    "Irish", "Welsh",
-    # Comment: Excellent for "Telephone Game" effects, as LLMs often translate these poetically but inaccurately.
-
+    "Welsh",
     # --- MIDDLE EAST & NORTH AFRICA ---
-    "Arabic", "Hebrew", "Persian", "Turkish", "Egyptian Arabic",
-    # Comment: Shifts the logic to Semitic writing systems and agglutinative grammar (Turkish).
-
+    "Arabic",
+    "Hebrew",
+    "Persian",
+    "Turkish",
     # --- CAUCASUS & CENTRAL ASIA ---
-    "Georgian", "Armenian", "Kazakh", "Uzbek",
-    # Comment: Kazakh and Uzbek introduce Central Asian structural patterns.
-
+    "Georgian",
+    "Armenian",
+    "Kazakh",
     # --- SOUTH ASIA (Indian Subcontinent) ---
-    "Hindi", "Bengali", "Tamil", "Telugu", "Marathi", "Urdu", "Nepali", "Sinhala",
-    # Comment: Heavy mix of Indo-Aryan (Northern) and Dravidian (Southern) languages. Gemma 4 is highly capable here.
-
+    "Hindi",
+    "Bengali",
+    "Tamil",
+    "Telugu",
+    "Marathi",
+    "Urdu",
+    "Nepali",
     # --- EAST ASIA ---
-    "Mandarin", "Cantonese", "Japanese", "Korean", "Tibetan",
-    # Comment: Entirely different sentence structures (e.g., Subject-Object-Verb in Japanese/Korean).
-
+    "Mandarin",
+    "Cantonese",
+    "Japanese",
+    "Korean",
+    "Tibetan",
     # --- SOUTHEAST ASIA ---
-    "Thai", "Vietnamese", "Indonesian", "Tagalog", "Burmese", "Khmer", "Malay",
-    # Comment: Tonal languages (Thai/Vietnamese) vs. Malayo-Polynesian languages (Indonesian) cause great semantic shifts.
-
+    "Thai",
+    "Vietnamese",
+    "Indonesian",
+    "Tagalog",
+    "Malay",
     # --- SUB-SAHARAN AFRICA ---
-    "Swahili", "Amharic", "Yoruba", "Zulu", "Xhosa", "Hausa", "Igbo", "Somali", "Oromo", "Shona",
-    # Comment: Massive diversity. Swahili and Zulu use complex noun class systems that easily confuse Western-centric LLM logics.
-
-    # --- PACIFIC & OCEANIA ---
-    "Maori", "Samoan", "Hawaiian",
-    # Comment: Polynesian languages often have a very small phoneme inventory, heavily distorting words.
-
-    # --- INDIGENOUS LANGUAGES OF THE AMERICAS ---
-    "Quechua", "Guarani", "Nahuatl", "Mayan"
-    # Comment: Nahuatl (Aztec) and Mayan are included as Gemma 4 possesses an impressive historical text corpus for them.
+    "Swahili",
+    "Amharic",
+    "Yoruba",
+    "Zulu",
+    "Hausa",
+    "Somali",
 ]
 
 # GENRE (dict[str, str]): A map linking structural numerical strings to story genres.
@@ -145,7 +156,7 @@ GENRE: dict[str, str] = {
     "68": "Political Thriller",
     "69": "True Crime Podcast",
     "70": "Historical Drama",
-    "71": "Groschenroman",
+    "71": "Dime Novel",
     "72": "Pulp Romance",
     "73": "Hardboiled Noir Detective",
     "74": "Bureaucracy",
@@ -157,8 +168,8 @@ GENRE: dict[str, str] = {
     "80": "Infomercial",
     "81": "Gothic Horror",
     "82": "Trash B-Movie",
-    "83": "Philosophisches Manifest",
-    "84": "Kochrezept",
+    "83": "Philosophical Manifesto",
+    "84": "Recipe",
     "85": "Tutorial",
     "86": "Grimdark Fantasy",
     "87": "Grimdark Future"
@@ -245,18 +256,21 @@ def generate_story(genre: str, words: str) -> str:
     """
     # Construct a highly specialized prompt to force linguistic matching to seed words and block introductory fluff
     prompt = (
-        f"You are a multilingual author who writes brilliant stories worldwide.\n"
+        f"You are a versatile multilingual author and professional content creator.\n"
         f"TASK:\n"
-        f"Write a creative story in the genre '{genre}' incorporating these 5 words: {words}\n\n"
+        f"Write a text in the genre or style of '{genre}' incorporating these words: {words}\n\n"
+        f"CONTENT GUIDELINES BY TYPE:\n"
+        f"- If the type is a story (e.g., High Fantasy, Sci-Fi): Create an engaging narrative with plot, characters, and atmosphere.\n"
+        f"- If the type is a factual text (e.g., Kochrezept, Anleitung): Create a clear, structured, and practical guide with precise steps, ingredients, or instructions, maintaining a natural tone.\n\n"
         f"SAFETY & LANGUAGE RULES:\n"
-        f"1. IDENTIFY THE DOMINANT LANGUAGE: Analyze the 5 input words. Determine which language they primarily belong to (e.g., German, Japanese, Mandarin, Zulu, English).\n"
-        f"2. OUTPUT LANGUAGE: You MUST write the entire story in that identified language. Do NOT write the story in English unless English is the dominant language.\n"
+        f"1. IDENTIFY THE DOMINANT LANGUAGE: Analyze the input words. Determine which language they primarily belong to (e.g., German, Japanese, Mandarin, Zulu, English).\n"
+        f"2. OUTPUT LANGUAGE: You MUST write the entire text in that identified language. Do NOT write the text in English unless English is the dominant language.\n"
         f"3. MIXED LANGUAGES & TRANSLATION LOGIC: If the input words are a mix of languages, you must integrate them into the dominant language based on these strict rules:\n"
-        f"   - TRANSLATE basic vocabulary: If an input word is a basic, common word in a foreign language, you MUST translate it into the dominant language so the story flows naturally.\n"
+        f"   - TRANSLATE basic vocabulary: If an input word is a basic, common word in a foreign language, you MUST translate it into the dominant language so the text flows naturally.\n"
         f"   - DO NOT TRANSLATE loanwords/slang: If a foreign word is commonly used as a loanword or modern slang in the dominant language (e.g., 'weird', 'cool', 'chill' in German), keep it exactly as it is.\n"
         f"   - POETIC/EXOTIC INTEGRATION: If a word is in a completely different script or language that cannot be directly translated without losing its flair, integrate it grammatically into the sentence structure of the dominant language.\n"
-        f"4. NO EXTRA TEXT: Output ONLY the story. No introduction, no explanations, no 'Here is your story:'.\n\n"
-        f"Story:"
+        f"4. NO EXTRA TEXT: Output ONLY the requested text. No introduction, no explanations, no 'Here is your text:'.\n\n"
+        f"Text:"
     )
     safeguard: str = ""
 
@@ -267,7 +281,7 @@ def generate_story(genre: str, words: str) -> str:
             prompt=prompt,
             options={
                 # Temperature balanced at 0.8 to provide creative phrase variety while maintaining readable narrative logic
-                'temperature': 0.8 
+                'temperature': 0.8
             }
         )
         safeguard = story['response'].strip()
@@ -292,3 +306,105 @@ def choose_language() -> str:
         
         output_language = input(f"Here are the available languages:\n{languages_grid}\n\nYour choice for the output language: ").capitalize()
     return output_language
+
+if __name__ == "__main__":
+    WORDS_TO_SELECT: list[str] = [
+        'hallo', 'springen', 'Sophie', 'salzig', 'Computer', 'grün', 'Teezeremonie', 'laufen', 
+        'Kakadu', 'schnell', 'Laura', 'kuscheln', 'rot', 'Pfefferminze', 'schwimmen', 'Felix', 
+        'Baum', 'himmelblau', 'kitzeln', 'Wellensittich', 'warm', 'Jonas', 'Geruch', 'kochen', 
+        'Pferd', 'dunkel', 'Anna', 'schwul', 'fliegen', 'Schokolade', 'Mia', 'klingeln', 
+        'süß', 'Paul', 'lachen', 'der', 'müde', 'Freund', 'traumen', 'Max', 
+        'glücklich', 'See', 'Philipp', 'tanzen', 'Kaffee', 'scharf', 'Fabien', 'flüstern', 
+        'Viki', 'langsam', 'Raphael', 'schlafen', 'gelb', 'Sonne', 'reisen', 'Leon', 
+        'dunkel', 'Mond', 'denken', 'Emma', 'Ozean', 'leise', 'Berg', 'hören', 
+        'Noah', 'Wald', 'laut', 'Blume', 'schreiben', 'Hannah', 'Regenbogen', 'weich', 
+        'Elias', 'Elefant', 'spielen', 'hart', 'Katze', 'Sommer', 'Hund', 'Winter', 
+        'Pinguin', 'Morgen', 'Schmetterling', 'Nacht', 'Gitarre', 'Stadt', 'Buch', 'Fahrrad', 
+        'Sessel', 'Spiegel', 'Kuchen', 'Pizza', 'Zitrone', 'Apfel', 'Wasser', 'singen', 
+        'malen', 'hell', 'kalt', 'lachen'
+    ]
+    words: str = ""
+    word: str = ""
+
+    for i in range(5):
+        while word in words:
+            word:str = random.choice(WORDS_TO_SELECT)
+        words += word + "; "
+
+    print(f"The starting words for every story are: {words}")
+
+    start = time.time()
+
+    start_gemma3_4b: float = time.time()
+    with open(f"story_{MODEL}.txt", "a") as f:
+        f.write("Starting Parameters:\n")
+        f.write(f"temperature: 0.8\n")
+        f.write(f"Starting words: {words}\n")
+
+    for genre_name in GENRE.values():
+        with open(f"story_{MODEL}.txt", "a") as f:
+            print(f"starting generating a story with {MODEL} in {genre_name}")
+            f.write(genre_name + ":\n")
+            f.write(f"{generate_story(genre_name, words)}\n\n")
+            print("finished")
+            print("---"*30)
+        os.system(f"ollama stop {MODEL}")
+    end_gemma3_4b: float = time.time()
+
+    start_gemma3_12b: float = time.time()
+    MODEL = 'gemma3:12b'
+    with open(f"story_{MODEL}.txt", "a") as f:
+        f.write("Starting Parameters:\n")
+        f.write(f"temperature: 0.8\n")
+        f.write(f"Starting words: {words}\n")
+
+    for genre_name in GENRE.values():
+        with open(f"story_{MODEL}.txt", "a") as f:
+            print(f"starting generating a story with {MODEL} in {genre_name}")
+            f.write(genre_name + ":\n")
+            f.write(f"{generate_story(genre_name, words)}\n\n")
+            print("finished")
+            print("---"*30)
+        os.system(f"ollama stop {MODEL}")
+    end_gemma3_12b: float = time.time()
+
+    start_gemma4_e4b: float = time.time()
+    MODEL = 'gemma4:e4b'
+    with open(f"story_{MODEL}.txt", "a") as f:
+        f.write("Starting Parameters:\n")
+        f.write(f"temperature: 0.8\n")
+        f.write(f"Starting words: {words}\n")
+
+    for genre_name in GENRE.values():
+        with open(f"story_{MODEL}.txt", "a") as f:
+            print(f"starting generating a story with {MODEL} in {genre_name}")
+            f.write(genre_name + ":\n")
+            f.write(f"{generate_story(genre_name, words)}\n\n")
+            print("finished")
+            print("---"*30)
+        os.system(f"ollama stop {MODEL}")
+    end_gemma4_e4b: float = time.time()
+
+    start_gemma4_12b: float = time.time()     
+    MODEL = 'gemma4:12b'
+    with open(f"story_{MODEL}.txt", "a") as f:
+        f.write("Starting Parameters:\n")
+        f.write(f"temperature: 0.8\n")
+        f.write(f"Starting words: {words}\n")
+
+    for genre_name in GENRE.values():
+        with open(f"story_{MODEL}.txt", "a") as f:
+            print(f"starting generating a story with {MODEL} in {genre_name}")
+            f.write(genre_name + ":\n")
+            f.write(f"{generate_story(genre_name, words)}\n\n")
+            print("finished")
+            print("---"*30)
+        os.system(f"ollama stop {MODEL}")
+    end_gemma4_12b: float = time.time()
+
+    end:float = time.time()
+    print(f"The programm ran: {end - start:.2f} seconds")
+    print(f"gemma3:4b ran: {end_gemma3_4b - start_gemma3_4b:.2f} seconds")
+    print(f"gemma3:12b ran: {end_gemma3_12b - start_gemma3_12b:.2f} seconds")
+    print(f"gemma4:e4b ran: {end_gemma4_e4b - start_gemma4_e4b:.2f} seconds")
+    print(f"gemma4:12b ran: {end_gemma4_12b - start_gemma4_12b:.2f} seconds")

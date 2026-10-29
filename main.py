@@ -1,5 +1,7 @@
 import time
 
+import translationchaos
+
 from passwordgenerator import password
 from passwordgenerator import choose_password_length
 from translationchaos import translation_chaos
@@ -38,7 +40,6 @@ if __name__ =="__main__":
     # Track performance entry point metrics
     story: str = ""
     final_password: str = ""
-    start: float = time.time()
     translations_rounds: int = 0
     password_length: int
 
@@ -65,6 +66,7 @@ if __name__ =="__main__":
     else:
         password_length = choose_password_length()
 
+    start: float = time.time()
     # Core generation step: Create the baseline story context using the chosen options
     story = generate_story(genre, words)
 
@@ -73,8 +75,10 @@ if __name__ =="__main__":
         # Mode 1: Walk the user through the dynamic translation breakdown step by step
         translation_chaos(story, translations_rounds, output_language)
     else:
+        print("The story got generated, translation begun...")
         # Mode 2: Run the full entropy equation routine behind the scenes to yield a strong password string
-        final_password = password(story, translations_rounds, genre, words, password_length)
+        story = translationchaos.randimasation_through_translation(story, translations_rounds)
+        final_password = password(story, genre, words, password_length)
         print(f"Your password is: {final_password}")
 
     # Track performance exit point metrics and report total elapsed runtime logic

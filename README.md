@@ -9,9 +9,9 @@ I built it in the desperate hope that the non-existent stock price of my non-exi
 Are the generated passwords secure? I have no idea - I'm not a security researcher and testing for a high enough entropy and rule out any biases needed too much time for me before pushing it into the main branch. But what I do know is that I have an AI-powered password generator, which means investors will flock to my non-existent company anyway. So frankly, I don't care.
 
 ## ***⚠️ IMPORTANT — DO NOT USE THIS FOR REAL PASSWORDS***
-This generator is completely unverified and must be considered entirely unsafe until it has been independently analyzed and mathematicaly proven secure by multiple, independent IT-Security Researchers and/or Mathematics. As it stands, it relies on Python's random module (a non-cryptographic Mersenne-Twister PRNG) seeded with time-based values for the final character selection — meaning the output is, in principle, reproducible by anyone who can guess the seed. No amount of mathematical "chaos" upstream fixes this lack of cryptographic safety.
+This generator is completely unverified and must be considered entirely unsafe until it has been independently analyzed and mathematically proven secure by multiple, independent IT-Security Researchers and/or Mathematics. As it stands, it relies on Python's random module (a non-cryptographic Mersenne-Twister PRNG) seeded with time-based values for the final character selection — meaning the output is, in principle, reproducible by anyone who can guess the seed. No amount of mathematical "chaos" upstream fixes this lack of cryptographic safety.
 
-This is a satire project about AI hype, not a security tool. For actual passwords, use secrets (Python), a vetted password manager, or any other audited generator.
+This is a satire project about AI hype, not a security tool. For actual passwords, use secrets (Python), a vetted password manager, or any other audited generator. Even when multiple security researchers and mathematicians would say that this password generator is 'safe' it wouldn't be practical to use in a day-to-day basis, because it's way too slow for that.
 
 ---
 
@@ -25,8 +25,8 @@ The generation pipeline relies entirely on turning a coherent piece of text into
 [Secure Password] <── [Custom Entropy Math Engine] <───────┘
 ```
 
-1. **The Core Story:** The system prompts a local AI model (`gemma4:12b` or similar) to write an original, cohesive story based on a user-selected **Genre** and **5 unique keywords**.
-2. **Linguistic Decay (The Telephone Game):** The script loops through a user-defined number of rounds (default: 40). In each round, it picks a completely random global language (from a pool of 60+ structurally unique languages like Zulu, Basque, Japanese, or Icelandic) and forces the AI to translate the previous text.
+1. **The Core Story:** The system prompts a local AI model (`gemma3:4bb`) to write an `original`, cohesive story based on a user-selected **Genre** and **5 unique keywords**.
+2. **Linguistic Decay (The Telephone Game):** The script loops through a user-defined number of rounds (default: 40). In each round, it picks a random global language (from a pool of 60+ structurally unique languages like Zulu, Basque, Japanese, or Icelandic) and forces the AI to translate the previous text.
 3. **The Loss of Information:** Because different language families use vastly different grammars, semantic drift sets in rapidly. Text gets dropped, replaced, or heavily distorted.
 4. **Mathematical Distillation:** The chaotic, final text mutated string is iterated character-by-character. The system reads the ASCII numerical values (`ord`) of adjacent characters, compounds them with the user's initial genre/word selections, and passes them through volatile polynomial algorithms to continuously re-seed a pseudorandom character picker.
 
@@ -53,22 +53,23 @@ Because it's a Python project, you need to install Python. There a two ways:
 
 or
 
-* Installing it over your lokal packet manager in the terminal (you need to be Admin/root for that, or at least knowing the Admin/root Password from your local Admin/root account):
+* Installing it over your local package manager in the terminal (you need to be Admin/root for that, or at least knowing the Admin/root Password from your local Admin/root account):
   * `winget install python` on Windows (open the terminal as Administrator)
   * `brew install python` on MacOS
-  * your Linux packet manager of your Distro if it shouldn't be installed for some weird reasons
+  * your Linux package manager of your Distro if Python shouldn't be installed for some weird reasons
 
 ### 1. Install Ollama
 Since this project requires local inference, you must have **Ollama** installed on your system.
 * Download it from [ollama.com](https://ollama.com)
 
 ### 2. Download the Model
-By default, the project uses a robust multilingual training corpus. Open your terminal and run your target model (without changing anything in the programm it is the model `gemma4:12b`):
+By default, the project uses a robust multilingual training corpus. Open your terminal and run your target model (without changing anything in the programm it is the model `gemma3:4b` for generating the stories and `translategemma:4b` for the translations):
 ```bash
-ollama run gemma4:12b
+ollama pull gemma3:4b
+ollama pull translategemma:4b
 ```
 
-⚠️ Hardware Note: If your machine lacks a dedicated GPU that has less than 8GB of VRAM, less than 32GB of RAM and 8GB of SWAP, you can change the MODEL variable inside story.py to a smaller alternative (e.g., phi3 or llama3:8b). Avoid models smaller than 7B parameter sizes, as they tend to "forget" the strict translation constraints and output conversational filler, or get stuck in a never endig loop.
+⚠️ Hardware Note: This is trimmed for speed and a low to midrange Laptop, you can change the MODEL variable inside story.py to a bigger alternative (e.g., `gemma4:12b` or `qwen3.8:27b`). Avoid models smaller than 7B parameter sizes, as they tend to "forget" the strict translation constraints and output conversational filler, get stuck in a never-ending loop or mix up languages, unless you force it to unload AND lower the temperature. I chose these two models to experiment without waiting for hours to finish the experiments and to make a faster progress in my school project.
 
 ## 3. Install Python Dependencies
 
@@ -83,7 +84,7 @@ pip3 install ollama psutil --user
 
 ### Testing Dependencies (Optional)
 
-Required only if you want to run the unit tests and analyze the password entropy or bias footprint:
+Required only if you want to run the unit tests (`tests.py` in the root directory) and analyze the password entropy or bias footprint:
 ```bash
 pip3 install scipy --user
 ```

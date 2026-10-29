@@ -24,15 +24,15 @@ class TestPasswordLengthAndLimits(unittest.TestCase):
         or triggers predefined structural fallbacks when fed out-of-bounds metrics.
         """
         # Valid length bounds: Ensure the output matrix directly scales with requested dimensions
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords, 10)), 10)
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords, 30)), 30)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords, 10)), 10)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords, 30)), 30)
 
         # Default values and catastrophic boundary recovery (expected default fallback: 20 characters)
         # CRITICAL: Ensures the system defaults to 20 when length arguments are omitted, negative, or absurdly low
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords)), 20)
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords, 2)), 20)
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords, 0)), 20)
-        self.assertEqual(len(passwordgenerator.password(self.default_prompt, 1, "Slice of Life", self.default_keywords, -20)), 20)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords)), 20)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords, 2)), 20)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords, 0)), 20)
+        self.assertEqual(len(passwordgenerator.password(self.default_prompt, "Slice of Life", self.default_keywords, -20)), 20)
 
 
 class TestPasswordStatisticalBias(unittest.TestCase):
@@ -59,7 +59,7 @@ class TestPasswordStatisticalBias(unittest.TestCase):
         # says nothing about whether the underlying generation algorithm is cryptographically 
         # safe — that requires analyzing the seed space, not sampling the output.
         cls.passwords: list[str] = [
-            passwordgenerator.password(prompt, 2, "Slice of Life", keywords, 10)
+            passwordgenerator.password(translationchaos.randimasation_through_translation(prompt, 2), "Slice of Life", keywords, 10)
             for _ in range(300)
         ]
 
@@ -206,7 +206,7 @@ class TestPasswordMultithreading(unittest.TestCase):
         # Worker function execution block for threads
         def thread_worker(target_length: int):
             try:
-                pw = passwordgenerator.password(prompt, 1, "Slice of Life", keywords, target_length)
+                pw = passwordgenerator.password(translationchaos.randimasation_through_translation(prompt, 1), "Slice of Life", keywords, target_length)
                 result_queue.put(pw)
             except Exception as e:
                 result_queue.put(e)  # Catch hardware/ollama failures to prevent thread deadlocks

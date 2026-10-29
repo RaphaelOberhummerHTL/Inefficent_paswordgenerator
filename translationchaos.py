@@ -3,8 +3,14 @@ import random
 import psutil
 import datetime
 import time
+import os
 
 import story
+
+TEMPERATURE: float = 0.9
+
+# if you want to use the same model as you used during the story generation, you have to use 'MODEL = story.MODEL' 
+MODEL = 'translategemma:4b'
 
 def translate_lokal(text, output_language) -> str:
     """
@@ -31,12 +37,12 @@ def translate_lokal(text, output_language) -> str:
 
     # Call the Ollama API with the configured model
     response = ollama.generate(
-        model=story.MODEL,
+        model=MODEL,
         prompt=prompt,
         options={
             # High temperature (0.9) increases creativity/entropy, 
             # allowing for diverse translations without breaking sentence structure.
-            'temperature': 0.9 
+            'temperature': TEMPERATURE
         }
     )
     # Return the cleaned response, stripping any accidental leading/trailing whitespace
@@ -156,7 +162,11 @@ def translation_chaos(start_text: str, translation_rounds: int = 5, outputlangua
         
         print(f"Runde {i+1}: Übersetzt nach [{language}] -> {text}\n" + "-"*30)
 
-        
+    # it forces the model to translate into the wanted output language. If you won't stop it and let the temperature at 0.9, it could be, that it get's translated into the wrong language, and/or having different languages in the final text, because it uses the languages from the previous translations.
+    os.system(f"ollama stop {MODEL}")
+    # it sets the Temperature for the model. Without 'global TEMPERATURE', it just would be a variable inside this function, that doesn't get used.
+    global TEMPERATURE
+    TEMPERATURE = 0.1
     # Final step: Translate the completely randomized text back to the desired output language
     print(f"Final text is: {translation_saveguard(text, outputlanguage)}")
         
@@ -165,24 +175,65 @@ def translation_chaos(start_text: str, translation_rounds: int = 5, outputlangua
 # Test how different languages in the input texts will get translated
 if __name__ == "__main__":
     # Test if the translation of the Input text will be somewhat coherent in different input languages
-    print("Only German")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen in den Supermarkt und kaufe etwas frisches Gemüse für das Abendessen.", 1, "German")}")
+    #print("Only German")
+    #print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen in den Supermarkt und kaufe etwas frisches Gemüse für das Abendessen.", 1, "German")}")
 
-    print("Only English")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("I am going to the supermarket tomorrow and buying some fresh vegetables for dinner.", 1, "German")}")
+    #print("Only English")
+    #print("-"*30 + f"\nThe final result in German: {translation_chaos("I am going to the supermarket tomorrow and buying some fresh vegetables for dinner.", 1, "German")}")
 
     # Test how the model handle a text with different languages, where the differnt languages are nearly 50/50 of the text.
-    print("Mixed")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen to the supermarket und kaufe some fresh vegetables für das Abendessen.", 1, "German")}")
+    # print("Mixed")
+    # print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen to the supermarket und kaufe some fresh vegetables für das Abendessen.", 1, "German")}")
 
 
     # Test if the translation of the Input text will be somewhat coherent in different input languages, even with an higher translation count
-    print("Only German")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen in den Supermarkt und kaufe etwas frisches Gemüse für das Abendessen.", 20, "German")}")
+    # print("Only German")
+    # print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen in den Supermarkt und kaufe etwas frisches Gemüse für das Abendessen.", 20, "German")}")
 
-    print("Only English")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("I am going to the supermarket tomorrow and buying some fresh vegetables for dinner.", 20, "German")}")
+    # print("Only English")
+    # print("-"*30 + f"\nThe final result in German: {translation_chaos("I am going to the supermarket tomorrow and buying some fresh vegetables for dinner.", 20, "German")}")
 
     # Test how the model handle a text with different languages, where the differnt languages are nearly 50/50 of the text.
-    print("Mixed")
-    print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen to the supermarket und kaufe some fresh vegetables für das Abendessen.", 20, "German")}")
+    # print("Mixed")
+    # print("-"*30 + f"\nThe final result in German: {translation_chaos("Ich gehe morgen to the supermarket und kaufe some fresh vegetables für das Abendessen.", 20, "German")}")
+
+    text: str = f'Der Regen peitschte gegen die Scheiben, ein unaufhörliches Trommeln, das die Stimmung von Herr Schmidt, einem pensionierten Uhrmacher, zusätzlich verdunkelte. Er saß am Tisch in seiner kleinen Wohnung, umgeben von dem Geruch von Öl und Zahnrädern, und starrte auf den leeren Raum.  "Was für ein Tag!", murmelte er, während er versuchte, den Knopf an seiner alten Armbanduhr zu korrigieren.\n\
+\n\
+Plötzlich klopfte es an der Tür. Es war Frau Müller, die Besitzerin des Blumenladens um die Ecke.  "Hallo!", rief sie fröhlich, ihre Stimme eine willkommene Aufhellung in der tristen Atmosphäre. "Ich habe gehört, Sie sind ein Experte für... nun ja, für alles, was sich bewegt!"\n\
+\n\
+Herr Schmidt, etwas irritiert, öffnete die Tür. Frau Müller trug eine kleine, verunglückte Ente. Die Ente, genannt Quacksi, saß auf einem kleinen, mit Stroh gepolsterten Bett und schien ebenso desorientiert wie Herr Schmidt.\n\
+\n\
+"Ich habe Quacksi im Zug gefunden!", erklärte Frau Müller. "Er war auf dem Gepäckband und hat sich offenbar in einem Koffer versteckt. Ich dachte, vielleicht können Sie ihn wieder in seinen Korb zurückbringen, bevor er die ganze Gepäckabteilung verliert!"\n\
+\n\
+Herr Schmidt starrte auf die Ente. “Aber… warum war eine Ente in einem Zug?”\n\
+\n\
+"Er ist ein freilaufendes Geschöpf!", sagte Frau Müller ungläubig. "Und er hat einen Vorliebe für Fahrten. Ich glaube, er hat einen kleinen Nervenzusammenbruch gehabt.  Er hat sich unter einem Baum am Bahnhof versteckt, als der Zug vorbeifuhr."\n\
+\n\
+Herr Schmidt seufzte. Er nahm Quacksi vorsichtig auf. "Nun, Quacksi", sagte er, "es scheint, dass du eine sehr... ungewöhnliche Reise hattest." Er kratzte die Ente hinter den Augen. Quacksi quiekte und schien, zumindest für einen Moment, Herr Schmidt zu verstehen. "Was nun? Eine Reparatur für eine Ente? Das ist… nun, das ist ein Fall für einen Uhrmacher mit einem Hang zum Absurden."'
+    print(f"Starting text: {text}")
+    print("---" * 30)
+    story.MODEL = 'translategemma:12b'
+
+    start: float = time.time()
+    text = translation_saveguard(text, "Japanese")
+    os.system(f"ollama stop {story.MODEL}")
+    print(text + "\n" + "---"*30)
+
+    text = translation_saveguard(text, "Arabic")
+    os.system(f"ollama stop {story.MODEL}")
+    print(text + "\n" + "---"*30)
+
+    text = translation_saveguard(text, "Finnish")
+    os.system(f"ollama stop {story.MODEL}")
+    print(text + "\n" + "---"*30)
+
+    text = translation_saveguard(text, "Zulu")
+    os.system(f"ollama stop {story.MODEL}")
+    print(text + "\n" + "---"*30)
+
+    # TEMPERATURE = 0.1
+    text = translation_saveguard(text, "German")
+    os.system(f"ollama stop {story.MODEL}")
+    end: float = time.time()
+    print(f"finished text after {end - start:.2f} seconds:\n {text}")
+
