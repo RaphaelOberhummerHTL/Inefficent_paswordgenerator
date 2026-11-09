@@ -1,4 +1,2 @@
 __pycache__
-schoolproject/passwords_dataset.jsonl
-schoolproject/evaluation_dataset.jsonl
-schoolproject/Sprachen
+password_same_text.json

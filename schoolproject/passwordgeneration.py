@@ -30,8 +30,6 @@ import random
 import re
 from pathlib import Path
 from tqdm import tqdm
-
-import os
 import sys
 
 # Fügt den Ordner *über* dem Test-Ordner zum Suchpfad hinzu
@@ -62,135 +60,98 @@ SETTING: list[str] = [
     "everything in common",
 ]
 
-with open("words.json", 'r') as file:
-    WORDS = json.load(file)
-
 RUNS_PER_SETTING: int = 10_000
 
 def choose_words_for_passwords() -> str:
-    final_words: str = ""
-    # 1. Eine zufällige Sprache aus den Schlüsseln des Dictionaries auswählen
+    with open("words.json", 'r') as file:
+        WORDS = json.load(file)
     random_language = random.choice(list(WORDS.keys()))
-
-    # 2. Die Wortliste für diese Sprache holen
+ 
     word_list = WORDS[random_language]
-
-    # 3. 5 zufällige Wörter auswählen (mit min() fangen wir den Fall ab, 
-    # falls eine Sprache weniger als 5 Wörter haben sollte)
+ 
     num_to_select = min(5, len(word_list))
-    sample_words =random.sample(word_list, num_to_select)
-    for i in range(5):
-        final_words += sample_words[i] + "; "
-    return final_words
-
+    sample_words = random.sample(word_list, num_to_select)
+    
+    return "; ".join(sample_words) + "; "
 
 def choose_genre_for_passwords() -> str:
-    # There are 87 languages in that dictonary, that could chosen randomly. Every language key is a number as a string
     return story.GENRE[str(random.randint(0, 86))]
 
-def choose_languages_for_passwords() -> list[str]:
-    languages: list[str] = []
-    for i in range(1):#random.randint(10, 50)):
-        languages.append(random.choice(story.LANGUAGES))
-    return languages
+def choose_languages_for_passwords(length: int = None) -> list[str]:
+    num_rounds = length if length is not None else random.randint(10, 50)
+    return [random.choice(story.LANGUAGES) for _ in range(num_rounds)]
 
 def translationpath(text: str, languages: list[str]) -> tuple[str, list[str]]:
-    """Führt den Text durch eine gegebene Liste von Sprachen und gibt
-    sowohl den finalen Text als auch die exakte Sprachkette zurück."""
     used_languages: list[str] = []
-    
-    # tqdm um die Sprachen-Schleife legen
+
     for language in tqdm(languages, desc="Übersetzungskette", unit="Sprache"):
         text = translationchaos.translation_saveguard(text, language)
         used_languages.append(language)
-        
+
     return text, used_languages
 
 def _slugify(setting: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", setting.lower()).strip("_")
 
 def _parse_shared_parameters(setting: str) -> set[str]:
-    """Welche Parameter bleiben innerhalb des Settings konstant?"""
     if setting == "full random":
         return set()
     
     if setting == "everything in common":
         return {"starting_words", "genre", "translation_rounds",
                 "length", "translation_path"}
-
     s = setting.lower()
     shared: set[str] = set()
-
     if "same starting words" in s or "same words" in s:
         shared.add("starting_words")
-
     if "same genre" in s or "same starting genre" in s:
         shared.add("genre")
-
     if "same translation rounds" in s or "same traslation rounds" in s:
         shared.add("translation_rounds")
-
     if "same length" in s or "same lenght" in s:
         shared.add("length")
-
     if "same translation path" in s:
         shared.add("translation_path")
+        
     return shared
 
 def _initialize_fixed_parameters(shared: set[str]) -> dict:
-    """Erstellt ein Dictionary mit fixen Werten für das gesamte Setting, falls gefordert."""
     fixed: dict = {}
-
     if "starting_words" in shared:
         fixed["starting_words"] = choose_words_for_passwords()
-
     if "genre" in shared:
         fixed["genre"] = choose_genre_for_passwords()
-
-    if "translation_rounds" in shared:
-        fixed["translation_rounds"] = random.randint(10, 50)
-
     if "length" in shared:
         fixed["length"] = random.randint(10, 50)
-
     if "translation_path" in shared:
-        # Hier wird der feste Pfad einmalig für das gesamte Setting generiert
-        fixed["languages"] = choose_languages_for_passwords()
+        path_length = fixed.get("length")
+        fixed["languages"] = choose_languages_for_passwords(path_length)
+    elif "translation_rounds" in shared:
+        fixed["translation_rounds"] = fixed.get("length") or random.randint(10, 50)
     return fixed
 
 def _execute_single_run(setting: str, fixed: dict, run_index: int) -> dict:
-    """Führt einen einzelnen Generierungs-Durchlauf aus und gibt die Daten zurück."""
-    words = fixed.get("starting_words") or choose_words_for_passwords()
-    genre = fixed.get("genre") or choose_genre_for_passwords()
-    passwordlength = fixed.get("length") or random.randint(10, 50)
+    words = fixed["starting_words"] if "starting_words" in fixed else choose_words_for_passwords()
+    genre = fixed["genre"] if "genre" in fixed else choose_genre_for_passwords()
+    passwordlength = fixed.get("length", random.randint(10, 50))
     
-    # Entweder den fixen Pfad nutzen ODER für diesen Run einen neuen zufälligen Pfad generieren
-    fixed_languages = fixed.get("languages")
-
     start_time = datetime.datetime.now().isoformat()
-
-    # Story generieren
+    # Story generation
     story_for_password = story.generate_story(genre, words)
     print(f"[{setting}] {run_index + 1}/{RUNS_PER_SETTING} story generated")
     os.system(f"ollama stop {story.MODEL}")
-
-    # Übersetzung & Sprachkette ermitteln
-    if fixed_languages is not None:
-        # Fester Pfad (wird über alle Runs hinweg geteilt, wenn "same translation path" aktiv ist)
-        languages_to_use = fixed_languages
+    # Determine languages to use
+    if "translation_path" in fixed:
+        languages_to_use = fixed["languages"]
+    elif "translation_rounds" in fixed:
+        languages_to_use = choose_languages_for_passwords(fixed["translation_rounds"])
     else:
-        # Zufälliger Pfad für diesen spezifischen Run (Zufälligkeit bleibt voll erhalten!)
-        # Falls `choose_languages_for_passwords()` eine feste Länge hat, kannst du hier alternativ 
-        # eine Funktion nutzen, die `translation_rounds` berücksichtigt.
-        languages_to_use = choose_languages_for_passwords() # Alternativ: basierend auf translation_rounds
-
-    # Text durch die Sprachen leiten und die Kette abfangen
+        languages_to_use = choose_languages_for_passwords()
+    # Translation pipeline
     translated_story, languages_chain = translationpath(story_for_password, languages_to_use)
     used_rounds = len(languages_chain)
-
     os.system(f"ollama stop {translationchaos.MODEL}")
-
-    # Passwort generieren
+    # Password generation
     password = passwordgenerator.password(
         translated_story=translated_story,
         genre=genre,
@@ -198,14 +159,14 @@ def _execute_single_run(setting: str, fixed: dict, run_index: int) -> dict:
         passwordlength=passwordlength,
     )
     print(f"[{setting}] {run_index + 1} password generated: {password}")
-
+    
     return {
         "set_name": setting,
         "parameters": {
             "starting_words": words,
             "genre": genre,
             "translation_rounds": used_rounds,
-            "languages_chain": languages_chain,  # Hier wird nun IMMER die echte Kette gespeichert
+            "languages_chain": languages_chain,
             "llm_model": {
                 "story_generation": story.MODEL,
                 "translation": translationchaos.MODEL,
@@ -224,22 +185,46 @@ def _execute_single_run(setting: str, fixed: dict, run_index: int) -> dict:
     }
 
 def _save_passwords_to_json(setting: str, passwords_data: list[dict]) -> None:
-    """Speichert die gesammelten Passwort-Daten in eine JSON-Datei."""
+    """Saves data safely using an atomic write (temp file + rename) to prevent corruption."""
     file_name = f"{_slugify(setting)}_passwords.json"
-    with open(file_name, "w", encoding="utf-8") as f:
+    temp_file = f"{file_name}.tmp"
+    
+    with open(temp_file, "w", encoding="utf-8") as f:
         json.dump(passwords_data, f, ensure_ascii=False, indent=2)
-    print(f"{RUNS_PER_SETTING} Passwörter für '{setting}' in '{file_name}' gespeichert.")
+    
+    # Atomically replace old file with new file
+    os.replace(temp_file, file_name)
 
 def _run_setting(setting: str) -> None:
     shared = _parse_shared_parameters(setting)
     fixed = _initialize_fixed_parameters(shared)
     
+    file_name = f"{_slugify(setting)}_passwords.json"
     passwords_data: list[dict] = []
-    for i in range(RUNS_PER_SETTING):
+    
+    # 1. Check if a partial file already exists to resume from
+    if os.path.exists(file_name):
+        try:
+            with open(file_name, "r", encoding="utf-8") as f:
+                passwords_data = json.load(f)
+            print(f"[Resume] Gefunden: {len(passwords_data)} bereits gespeicherte Runs für '{setting}'. Setze fort...")
+        except Exception as e:
+            print(f"[Warnung] Konnte bestehende Datei {file_name} nicht laden ({e}). Starte frisch.")
+            passwords_data = []
+    start_index = len(passwords_data)
+    if start_index >= RUNS_PER_SETTING:
+        print(f"Setting '{setting}' ist bereits komplett abgeschlossen ({start_index}/{RUNS_PER_SETTING}). Überspringe.")
+        return
+    
+    # 2. Run remaining iterations and save after each iteration
+    for i in range(start_index, RUNS_PER_SETTING):
         run_data = _execute_single_run(setting, fixed, i)
         passwords_data.append(run_data)
         
-    _save_passwords_to_json(setting, passwords_data)
+        # Save progress immediately after every run
+        _save_passwords_to_json(setting, passwords_data)
+        
+    print(f"Alle {RUNS_PER_SETTING} Passwörter für '{setting}' erfolgreich in '{file_name}' gespeichert.")
 
 def passwords() -> None:
     for setting in SETTING:
@@ -307,6 +292,6 @@ def generating_passwords_from_the_same_text() -> None:
     os.system(f"ollama stop {translationchaos.MODEL}")
 
 if __name__ == "__main__":
-    #passwords()
+    passwords()
     generating_passwords_from_the_same_text()
     print("finished!")
