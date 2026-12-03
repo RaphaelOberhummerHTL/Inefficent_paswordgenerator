@@ -75,7 +75,7 @@ def choose_words_for_passwords() -> str:
     return "; ".join(sample_words) + "; "
 
 def choose_genre_for_passwords() -> str:
-    return story.GENRE[str(random.randint(0, 86))]
+    return story.GENRE[str(random.randint(1, 87))]
 
 def choose_languages_for_passwords(length: int = None) -> list[str]:
     num_rounds = length if length is not None else random.randint(10, 50)

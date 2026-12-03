@@ -35,16 +35,20 @@ def translate_lokal(text, output_language) -> str:
         f"Text:\n{text}"
     )
 
-    # Call the Ollama API with the configured model
-    response = ollama.generate(
-        model=MODEL,
-        prompt=prompt,
-        options={
-            # High temperature (0.9) increases creativity/entropy, 
-            # allowing for diverse translations without breaking sentence structure.
-            'temperature': TEMPERATURE
-        }
-    )
+    try:
+        # Call the Ollama API with the configured model
+        response = ollama.generate(
+            model=MODEL,
+            prompt=prompt,
+            options={
+                # High temperature (0.9) increases creativity/entropy, 
+                # allowing for diverse translations without breaking sentence structure.
+                'temperature': TEMPERATURE
+            }
+        )
+    except Exception as e:
+        print(f"The language {output_language} trew the exeption {e}")
+        return ""
     # Return the cleaned response, stripping any accidental leading/trailing whitespace
     return response['response'].strip()
 
@@ -160,7 +164,7 @@ def translation_chaos(start_text: str, translation_rounds: int = 5, outputlangua
         # Fixed logic step: text updates dynamically each round
         text = translation_saveguard(text, language)
         
-        print(f"Runde {i+1}: Übersetzt nach [{language}] -> {text}\n" + "-"*30)
+        print(f"Round {i+1}: Translated into [{language}] -> {text}\n" + "-"*30)
 
     # it forces the model to translate into the wanted output language. If you won't stop it and let the temperature at 0.9, it could be, that it get's translated into the wrong language, and/or having different languages in the final text, because it uses the languages from the previous translations.
     os.system(f"ollama stop {MODEL}")

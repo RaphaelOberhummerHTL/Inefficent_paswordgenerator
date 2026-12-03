@@ -182,7 +182,7 @@ def choose_genre() -> str:
     """Displays the mapped dictionary of genres and prompts the user via CLI to choose one."""
     
     # 1. Einmalige Ausgabe des Menüs in 3 Spalten (verhindert erneutes Printen bei Fehleingabe)
-    print("\n--- Verfügbare Genres ---")
+    print("\n--- Available Genres ---")
     
     items: list[tuple[str, str]] = list(GENRE.items())
     num_columns: int = 3
@@ -275,16 +275,20 @@ def generate_story(genre: str, words: str) -> str:
     safeguard: str = ""
 
     while safeguard == "":
-        # Dispatch request payload configurations directly to the active Ollama container engine
-        story = ollama.generate(
-            model=MODEL,
-            prompt=prompt,
-            options={
-                # Temperature balanced at 0.8 to provide creative phrase variety while maintaining readable narrative logic
-                'temperature': 0.8
-            }
-        )
-        safeguard = story['response'].strip()
+        try:
+            # Dispatch request payload configurations directly to the active Ollama container engine
+            story = ollama.generate(
+                model=MODEL,
+                prompt=prompt,
+                options={
+                    # Temperature balanced at 0.8 to provide creative phrase variety while maintaining readable narrative logic
+                    'temperature': 0.8
+                }
+            )
+            safeguard = story['response'].strip()
+        except Exception as e:
+            print(f"Story generation failed ({e}). Retrying...")
+            safeguard = ""
 
     # Return the clean generation string, stripping accidental outer whitespace artifacts
     return safeguard
